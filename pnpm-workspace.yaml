@@ -39,6 +39,6 @@ catalog:
   # uses the native SDKs only, so nothing Firebase lands in the PWA bundle.
   "@capacitor-firebase/messaging": ^8.6.0
   # Keychain (iOS) / Keystore (Android) backed. Not @capacitor/preferences.
-  capacitor-secure-storage-plugin: ^0.13.0
+  capacitor-secure-storage-plugin: ^0.14.2
   # Self-hosted Sora (OFL-1.1), so no third-party font request leaves the app.
   "@fontsource-variable/sora": ^5.3.0
