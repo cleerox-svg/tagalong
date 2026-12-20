@@ -1,0 +1,7 @@
+# Reviewed gitleaks false positive (security audit 2026-12-20). The fingerprint
+# is exact (commit:file:rule:line), so a new finding is still reported.
+#
+# generic-api-key: a descriptive placeholder SESSION_SECRET a test used to
+# simulate a rotated secret; never a deployed value. The test now generates it
+# at runtime. (The test PEM findings are handled in .gitleaks.toml.)
+5c8149aece943d6565a3d33cc3df549eac5d52f8:apps/api/src/test/account-delete-edge.test.ts:generic-api-key:699
