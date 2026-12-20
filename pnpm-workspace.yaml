@@ -29,10 +29,10 @@ catalog:
   "@vitejs/plugin-react": ^6.2.1
   # Capacitor (phase 6). Core, CLI and the native platforms share one major and
   # must move together; plugins peer on @capacitor/core >=8.
-  "@capacitor/core": ^8.6.0
-  "@capacitor/cli": ^8.6.0
-  "@capacitor/ios": ^8.6.0
-  "@capacitor/android": ^8.6.0
+  "@capacitor/core": ^8.7.1
+  "@capacitor/cli": ^8.7.1
+  "@capacitor/ios": ^8.7.1
+  "@capacitor/android": ^8.7.1
   "@capacitor/app": ^8.1.2
   "@capacitor/browser": ^8.0.5
   # firebase (web SDK) is an optional peer and deliberately not installed: push
@@ -42,3 +42,12 @@ catalog:
   capacitor-secure-storage-plugin: ^0.13.0
   # Self-hosted Sora (OFL-1.1), so no third-party font request leaves the app.
   "@fontsource-variable/sora": ^5.3.0
+
+# Security overrides (audit 2026-12-20). Each lifts a vulnerable TRANSITIVE
+# dependency to the patched release of the SAME major, so no API changes.
+# Remove an entry once the parent that pulls it in ships the fix itself.
+overrides:
+  "ws@>=8.0.0 <8.23.0": ^8.23.4 # wrangler > miniflare
+  "cross-spawn@>=7.0.0 <7.1.1": ^7.1.2 # @capacitor/cli (build tool)
+  "minimatch@>=11.0.0 <11.0.8": ^11.0.19 # @capacitor/cli > rimraf > glob
+  "glob@>=14.0.0 <14.0.6": ^14.0.9 # @capacitor/cli > rimraf
