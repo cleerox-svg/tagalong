@@ -7,7 +7,7 @@ name: Auto-merge
 #   - CI finished with `success` for the PR's CURRENT head SHA
 #   - every other check run on that SHA is finished and not failing
 #   - the PR is open, not a draft, targets main, and comes from this repo
-#     (never a fork)
+#     (never a fork); it is found by commit, not by branch name
 #   - it does not carry the `hold` label
 #   - no review is requesting changes
 #   - it is not a Dependabot PR (dependency bumps are merged by a person)
@@ -23,9 +23,13 @@ on:
     workflows: [CI]
     types: [completed]
 
+# An explicit block zeroes every scope not listed, so each API call the
+# script makes is covered here.
 permissions:
-  contents: write
-  pull-requests: write
+  contents: write # merge; list the commit's PRs
+  pull-requests: write # merge; read the PR and its reviews
+  checks: read # list the check runs on the head commit
+  issues: read # PR labels (the `hold` check) are issue labels
   actions: write # to dispatch deploy.yml after merging
 
 concurrency:
@@ -52,25 +56,52 @@ jobs:
           set -euo pipefail
           echo "merged=false" >> "$GITHUB_OUTPUT"
 
-          pr="$(gh pr list --repo "$REPO" --head "$BRANCH" --state open \
-            --json number,isDraft,headRefOid,baseRefName,labels,reviewDecision,headRepositoryOwner \
-            --jq '.[0] // empty')"
-          if [ -z "$pr" ]; then echo "No open PR for $BRANCH."; exit 0; fi
-
-          num="$(jq -r .number <<<"$pr")"
+          # Find the PR by the commit CI tested, not by branch name: `gh pr list
+          # --head` matches the branch NAME only, so a fork PR from a branch of
+          # the same name could be picked. Only open PRs from this repo's own
+          # BRANCH into main qualify, and exactly one must match.
+          nums="$(gh api --paginate "repos/$REPO/commits/$SHA/pulls?per_page=100" \
+            --jq '.[] | select(.state == "open"
+                and .head.repo.full_name == env.REPO
+                and .head.ref == env.BRANCH
+                and .base.ref == "main") | .number' \
+            | paste -sd ' ' -)"
+          if [ -z "$nums" ]; then echo "No open PR from $BRANCH into main at $SHA."; exit 0; fi
+          if [ "$(wc -w <<<"$nums")" -ne 1 ]; then
+            echo "Not merging: more than one open PR matches $SHA (#${nums// /, #})."
+            exit 0
+          fi
+          num="$nums"
           skip() { echo "PR #$num not merged: $1"; exit 0; }
 
+          pr="$(gh pr view "$num" --repo "$REPO" \
+            --json isDraft,headRefOid,baseRefName,labels,reviewDecision,isCrossRepository,author)"
+
+          [ "$(jq -r .isCrossRepository <<<"$pr")" = "false" ] || skip "it comes from a fork"
           [ "$(jq -r .isDraft <<<"$pr")" = "false" ] || skip "it is a draft"
           [ "$(jq -r .baseRefName <<<"$pr")" = "main" ] || skip "it does not target main"
           [ "$(jq -r .headRefOid <<<"$pr")" = "$SHA" ] || skip "its head moved past the commit CI tested"
+          case "$(jq -r '.author.login // ""' <<<"$pr")" in
+            app/dependabot | dependabot\[bot\]) skip "it is a Dependabot PR; a person merges those" ;;
+          esac
           jq -e '[.labels[].name] | index("hold") | not' <<<"$pr" >/dev/null || skip "it carries the hold label"
           [ "$(jq -r '.reviewDecision // ""' <<<"$pr")" != "CHANGES_REQUESTED" ] || skip "a review requests changes"
+
+          # reviewDecision is only set when branch protection requires reviews,
+          # so also check each reviewer's latest review directly.
+          changes="$(gh api --paginate "repos/$REPO/pulls/$num/reviews?per_page=100" \
+            --jq '.[] | select(.state != "COMMENTED") | [.user.login, .state] | @tsv' \
+            | awk -F'\t' '{ last[$1] = $2 } END { for (u in last) if (last[u] == "CHANGES_REQUESTED") print u }' \
+            | paste -sd ' ' -)"
+          [ -z "$changes" ] || skip "changes requested by: $changes"
 
           # Every check run on this commit must be finished and not failing.
           pending_or_bad="$(gh api --paginate "repos/$REPO/commits/$SHA/check-runs?per_page=100" \
             --jq '.check_runs[] | select(.status != "completed" or (.conclusion | IN("success","skipped","neutral") | not)) | "\(.name): \(.status)/\(.conclusion)"')"
           if [ -n "$pending_or_bad" ]; then
-            printf '%s\n' "$pending_or_bad"
+            # Check-run names are free text: prefix every line so none can
+            # start with "::" and be read as a workflow command.
+            printf '%s\n' "$pending_or_bad" | sed 's/^/  - /'
             skip "not every check on $SHA is green yet"
           fi
 
