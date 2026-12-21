@@ -696,7 +696,7 @@ describe("account deletion: Apple revocation", () => {
 
 	it("an undecryptable stored token (rotated secret) skips the revoke and still deletes", async () => {
 		const u = await signedInUser();
-		const other = { ...env, SESSION_SECRET: "rotated-secret-0123456789abcdef0123456789" } as Env;
+		const other = { ...env, SESSION_SECRET: `rotated-${crypto.randomUUID()}` } as Env;
 		await env.DB.prepare("UPDATE users SET apple_refresh_token_enc = ? WHERE id = ?")
 			.bind(await encryptRefreshToken(other, "rt"), u.id)
 			.run();

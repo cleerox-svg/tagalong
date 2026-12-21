@@ -1,0 +1,19 @@
+# gitleaks config: the default rules plus ONE reviewed allowlist
+# (security audit 2026-12-20). Fingerprint-level exceptions live in
+# .gitleaksignore.
+[extend]
+useDefault = true
+
+# Several API tests build a PEM string around an RSA key pair they generate at
+# runtime with crypto.subtle.generateKey (FCM service-account fixtures). The
+# only literal is the "-----BEGIN PRIVATE KEY-----" header of a template
+# string whose body is `${(btoa(bin)...}`, so no key material is committed.
+# Scoped to the private-key rule, to test files, and to that exact template
+# expression: a real PEM body pasted anywhere is still reported.
+[[allowlists]]
+description = "runtime-generated test PEM (template literal, no key material)"
+targetRules = ["private-key"]
+condition = "AND"
+paths = ['''^apps/api/src/test/[^/]+\.test\.ts$''']
+regexTarget = "match"
+regexes = ['''-----BEGIN PRIVATE KEY-----\\n\$\{\(btoa\(bin\)\.match\(/\.\{1,64\}/g\) \?\? \[\]\)\.join\("\\n"\)\}\\n-----END PRIVATE KEY-----''']

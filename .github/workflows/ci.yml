@@ -20,20 +20,26 @@ jobs:
     name: Migrations are append-only
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0 # merge-base needs full history
+          # Credentials kept: the next step runs `git fetch` (read-only token).
 
       - name: Resolve comparison base
         id: base
+        # Values reach the script through env, never as ${{ }} inside it, so
+        # no ref name is ever pasted into the shell as code.
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          BEFORE: ${{ github.event.before }}
         run: |
           set -euo pipefail
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
-            git fetch --no-tags origin "${{ github.event.pull_request.base.ref }}"
-            echo "sha=$(git merge-base "origin/${{ github.event.pull_request.base.ref }}" HEAD)" >> "$GITHUB_OUTPUT"
+          if [ "$EVENT" = "pull_request" ]; then
+            git fetch --no-tags origin "$BASE_REF"
+            echo "sha=$(git merge-base "origin/$BASE_REF" HEAD)" >> "$GITHUB_OUTPUT"
             echo "skip=false" >> "$GITHUB_OUTPUT"
           else
-            BEFORE="${{ github.event.before }}"
             if [ -z "$BEFORE" ] || [ "$BEFORE" = "0000000000000000000000000000000000000000" ]; then
               echo "skip=true" >> "$GITHUB_OUTPUT"
             elif git cat-file -e "${BEFORE}^{commit}" 2>/dev/null; then
@@ -47,15 +53,19 @@ jobs:
 
       - name: Enforce append-only migrations
         if: steps.base.outputs.skip != 'true' && steps.base.outputs.sha != ''
-        run: bash scripts/check-migrations-immutable.sh "${{ steps.base.outputs.sha }}" HEAD
+        env:
+          BASE_SHA: ${{ steps.base.outputs.sha }}
+        run: bash scripts/check-migrations-immutable.sh "$BASE_SHA" HEAD
 
   verify:
     name: Lint / Typecheck / Test / Build
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6 # must precede setup-node for `cache: pnpm`
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1 - must precede setup-node for `cache: pnpm`
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           cache: pnpm
