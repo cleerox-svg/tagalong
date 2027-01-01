@@ -49,8 +49,8 @@ catalogs:
       specifier: ^6.2.1
       version: 6.2.1
     capacitor-secure-storage-plugin:
-      specifier: ^0.13.0
-      version: 0.13.0
+      specifier: ^0.15.0
+      version: 0.15.0
     hono:
       specifier: ^4.13.7
       version: 4.13.16
@@ -158,7 +158,7 @@ importers:
         version: link:../../packages/shared
       capacitor-secure-storage-plugin:
         specifier: 'catalog:'
-        version: 0.13.0(@capacitor/core@8.7.1)
+        version: 0.15.0(@capacitor/core@8.7.1)
       react:
         specifier: 'catalog:'
         version: 19.3.1
@@ -1000,10 +1000,10 @@ packages:
   buffer-crc32@0.2.13:
     resolution: {integrity: sha512-VO9Ht/+p3SN7SKWqcrgEzjGbRSJYTx+Q1pTQC0wrWqHx0vpJraQ6GtHx8tvcg1rlK1byhU5gccxgOgj7B0TDkQ==}
 
-  capacitor-secure-storage-plugin@0.13.0:
-    resolution: {integrity: sha512-+rLC/9Z0LTaRRt6L6HjBwcDh5gqgI3NPmDSwo4hk41XQOy3EBrRo81VleIqFsowsMA3oMT+E59Bl8/HiWk0nhQ==}
+  capacitor-secure-storage-plugin@0.15.0:
+    resolution: {integrity: sha512-GvS6eKR5BM7ZtiHv1ajncgCdwSTlWk1yZWZqJDbX0PcNdYHXU5H2DwmKzX9wE35RvcgtQtyxfuUU0nxOYGHpDg==}
     peerDependencies:
-      '@capacitor/core': '>=8.0.0'
+      '@capacitor/core': '>=9.0.0'
 
   chai@6.3.0:
     resolution: {integrity: sha512-XWAtwJ6OHO+tj0EKCs0Y2UamnyOxseZWltU4x2U2wh8g4AigdjwvtUjvLP2tqkA/avxHEtzxNaqGq/YGNwckKg==}
@@ -2261,7 +2261,7 @@ snapshots:
 
   buffer-crc32@0.2.13: {}
 
-  capacitor-secure-storage-plugin@0.13.0(@capacitor/core@8.7.1):
+  capacitor-secure-storage-plugin@0.15.0(@capacitor/core@8.7.1):
     dependencies:
       '@capacitor/core': 8.7.1
 
